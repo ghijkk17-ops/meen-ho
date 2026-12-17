@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مين هو؟</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 25px 16px;
+      min-height: 100vh;
+      background: #101827;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    .container {
+      max-width: 430px;
+      margin: 40px auto;
+      padding: 25px 18px;
+      background: #1d2b42;
+      border-radius: 20px;
+    }
+    h1 { color: #55c5ff; font-size: 38px; }
+    p { color: #d3deeb; line-height: 1.7; }
+    button {
+      width: 100%;
+      padding: 15px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 12px;
+      background: #168bd0;
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #status { margin-top: 20px; font-size: 14px; }
+    #footballGrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .player-card {
+      background: #293d59;
+      padding: 6px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 82px;
+    }
+    .player-card img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      object-position: center top;
+      border-radius: 9px;
+      display: block;
+    }
+    .category-badge {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+    .player-name {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+    #gameScreen {
+      margin-top: 20px;
+      padding: 15px;
+      background: #17283e;
+      border-radius: 15px;
+      color: white;
+    }
+    #mySecretBox {
+      background: #223854;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 10px;
+      color: #8be0ff;
+    }
+    #chatMessages {
+      height: 250px;
+      overflow-y: auto;
+      background: #0e1b2b;
+      padding: 12px;
+      border-radius: 12px;
+      margin: 15px 0;
+      text-align: right;
+    }
+    .msg-item {
+      background: #1a2d46;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    #questionInput,
+    #guessInput {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 9px;
+      border: none;
+      color: #101827;
+    }
+    #gameScreen button {
+      padding: 10px 15px;
+      margin: 5px;
+      width: auto;
+      border: none;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    #answerButtons {
+      margin-bottom: 10px;
+    }
+    #guessOfferBox {
+      background: #283b57;
+      padding: 12px;
+      border-radius: 10px;
+      margin-top: 12px;
+      display: none;
+    }
+    #winnerBanner {
+      background: #195e3a;
+      color: #d8ffe9;
+      padding: 12px;
+      border-radius: 10px;
+      margin-top: 12px;
+      font-weight: bold;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>مين هو؟</h1>
+    <p>لعبة التحدي والتخمين بين الأصدقاء</p>
+    <button id="createBtn">إنشاء غرفة جديدة</button>
+    <button id="joinBtn">الانضمام إلى غرفة</button>
+    <p id="status">جارٍ الاتصال...</p>
+
+    <div id="categories" style="display:none;">
+      <h2>اختر فئة الشخصيات</h2>
+      <button onclick="chooseCategory('football')">⚽ لاعبو كرة القدم</button>
+      <button onclick="chooseCategory('youtube')">🎥 اليوتيوبرز</button>
+      <button onclick="chooseCategory('actors')">🎬 الممثلون</button>
+      <button onclick="chooseCategory('singers')">🎤 المغنون</button>
+      <button onclick="chooseCategory('celebrities')">⭐ المشاهير</button>
+      <button onclick="chooseCategory('cartoon')">🎨 شخصيات الكرتون</button>
+    </div>
+
+    <div id="footballGallery" style="display:none;">
+      <h2 id="galleryTitle">اختر شخصيتك السرية</h2>
+      <div id="footballGrid"></div>
+    </div>
+
+    <div id="gameScreen" style="display:none;">
+      <h2>🎮 بدأت اللعبة!</h2>
+      <div id="mySecretBox">شخصيتك السرية: جارٍ التحميل...</div>
+      <p id="turnStatus">بانتظار دورك...</p>
+
+      <div id="winnerBanner"></div>
+
+      <div id="chatMessages"></div>
+
+      <div id="answerButtons" style="display:none;">
+        <button onclick="sendAnswer('نعم')">نعم</button>
+        <button onclick="sendAnswer('لا')">لا</button>
+      </div>
+
+      <input id="questionInput" type="text" placeholder="اكتب سؤالك هنا...">
+      <button id="sendQuestionBtn" onclick="sendQuestion()">إرسال السؤال</button>
+
+      <hr>
+
+      <input id="guessInput" type="text" placeholder="اكتب تخمينك للشخصية...">
+      <button id="makeGuessBtn" onclick="makeGuess()">خمن الشخصية</button>
+
+      <div id="guessOfferBox">
+        <p id="guessOfferText"></p>
+        <button id="acceptGuessBtn" onclick="respondToGuess(true)">✅ صح (تأكيد الفوز)</button>
+        <button id="rejectGuessBtn" onclick="respondToGuess(false)">❌ خطأ</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from
+      "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+    import { getAuth, signInAnonymously } from
+      "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      push,
+      update,
+      remove,
+      onValue,
+      runTransaction
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAvOePBkdzzewv2t3YK5F1cmlvx911Iwlg",
+      authDomain: "meen-ho-game.firebaseapp.com",
+      databaseURL: "https://meen-ho-game-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "meen-ho-game",
+      storageBucket: "meen-ho-game.firebasestorage.app",
+      messagingSenderId: "223642048280",
+      appId: "1:223642048280:web:6d9f1059c99a888d68b06d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const status = document.getElementById("status");
+    let currentRoomCode = null;
+    let currentPlayerRole = null;
+    let currentTurn = "host";
+    let activeQuestionId = null;
+    let activeQuestionSender = null;
+    let gameListenersStarted = false;
+    let gameWinner = null;
+
+    const categoryNames = {
+      football: "لاعبو كرة القدم",
+      youtube: "اليوتيوبرز",
+      actors: "الممثلون",
+      singers: "المغنون",
+      celebrities: "المشاهير",
+      cartoon: "شخصيات الكرتون"
+    };
+
+    const categoryIcons = {
+      football: "⚽",
+      youtube: "🎥",
+      actors: "🎬",
+      singers: "🎤",
+      celebrities: "⭐",
+      cartoon: "🎨"
+    };
+
+    const categoriesData = {
+      youtube: [
+        "مستر بيست", "أبو فلة", "غيث مروان", "نور ستارز", "بيوداي باي",
+        "مارك بلير", "دكتور ميشو", "سيد", "بندريتا", "دحومي 999",
+        "أنس وأصالة", "علاء وندى", "شفا", "أحمد النشيط", "عمر فاروق",
+        "إيهاب بلان", "فهد سال", "خالد كويتي", "لوغان بول", "جايك بول",
+        "كي إس آي", "آي شو سبيد", "دريم", "مروان سري", "علي غزلان",
+        "جو حطاب", "سعودي جيمر", "عبدالله الشريف", "طارق العلي", "عصام ومصباح"
+      ],
+      actors: [
+        "عادل إمام", "تيم حسن", "باسل خياط", "كريم عبد العزيز", "أحمد حلمي",
+        "ياسر العظمة", "دريد لحام", "منى واصف", "سلاف فواخرجي", "هند صبري",
+        "ليوناردو دي كابريو", "توم كروز", "براد بيت", "روبرت داوني جونيور", "دواين جونسون",
+        "توم هولاند", "مورغان فريمان", "ويل سميث", "جوني ديب", "أنتوني هوبكنز",
+        "سلمى حايك", "أنجلينا جولي", "سكارليت جوهانسون", "شاروخان", "أميتاب باتشان",
+        "سلمان خان", "عامر خان", "عمر الشريف", "محمود عبد العزيز", "أحمد عز"
+      ],
+      singers: [
+        "أم كلثوم", "فيروز", "كاظم الساهر", "عمرو دياب", "تامر حسني",
+        "شيرين عبد الوهاب", "أصالة نصري", "نانسي عجرم", "إليسا", "وائل كفوري",
+        "جورج وسوف", "ملحم زين", "ماجد المهندس", "حسين الجسمي", "محمد حماقي",
+        "أحمد سعد", "الشامي", "مايكل جاكسون", "إمينيم", "ذا ويكند",
+        "ريهانا", "بيونسيه", "تايلور سويفت", "أريانا غراندي", "بيلي إيليش",
+        "جاستن بيبر", "برونو مارس", "إد شيران", "شاكيرا", "سيلينا غوميز"
+      ],
+      celebrities: [
+        "إيلون ماسك", "مارك زوكربيرغ", "بيل غيتس", "جيف بيزوس", "ستيف جوبز",
+        "أوبرا وينفري", "جورجينا رودريغيز", "كيم كارداشيان", "كريستوفر نولان", "ستيفن سبيلبرغ",
+        "غوردون رامزي", "خابي لام", "نيكولا تيسلا", "ألبرت أينشتاين", "إسحاق نيوتن",
+        "أحمد زويل", "مجدي يعقوب", "زها حديد", "فاروق الباز", "نيل أرمسترونغ",
+        "بروس لي", "محمد علي كلاي", "مايك تايسون", "نوفاك ديوكوفيتش", "رافائيل نادال",
+        "روجر فيدرر", "سيرينا ويليامز", "ليبرون جيمس", "ستيفن كاري", "كوبي براينت"
+      ],
+      cartoon: [
+        "سبونج بوب", "بسيط", "شفيق", "مستر سلطع", "توم",
+        "جيري", "ميكي ماوس", "بطوط", "بندق", "عدنان",
+        "لينا", "عبسي", "الكابتن ماجد", "كونان", "سينشي كودو",
+        "لوفي", "ناروتو", "ساسكي", "غوكو", "فيجيتا",
+        "دورايمون", "نوبيتا", "باتمان", "سوبرمان", "سبايدرمان",
+        "بين 10", "غامبول", "داروين", "مستر بين", "سكوبي دو"
+      ]
+    };
+
+    const wikiPagesByCategory = {
+      youtube: [
+        "MrBeast", "AboFlah", "Ghaith Marwan", "Noor Stars", "PewDiePie",
+        "Markiplier", "Dr. Mischo", "Sayed", "BanderitaX", "Dohoom999",
+        "Anasala", "Alaa and Nada", "Shfa", "Ahmed Al-Nashit", "Omar Farooq",
+        "Ehab Plan", "Fahad Sal", "Khaled Kuwaiti", "Logan Paul", "Jake Paul",
+        "KSI", "IShowSpeed", "Dream (YouTuber)", "Marwan Serry", "Ali Ghazal",
+        "Joe Hattab", "Saudi Gamer", "Abdullah Al-Sharif", "Tariq Al-Ali", "Issam and Misbah"
+      ],
+      actors: [
+        "Adel Emam", "Taym Hassan", "Basel Khayyat", "Karim Abdel Aziz", "Ahmed Helmy",
+        "Yasser Al-Azma", "Duraid Lahham", "Muna Wassef", "Sulaf Fawakherji", "Hend Sabry",
+        "Leonardo DiCaprio", "Tom Cruise", "Brad Pitt", "Robert Downey Jr.", "Dwayne Johnson",
+        "Tom Holland", "Morgan Freeman", "Will Smith", "Johnny Depp", "Anthony Hopkins",
+        "Salma Hayek", "Angelina Jolie", "Scarlett Johansson", "Shah Rukh Khan", "Amitabh Bachchan",
+        "Salman Khan", "Aamir Khan", "Omar Sharif", "Mahmoud Abdel Aziz", "Ahmed Ezz"
+      ],
+      singers: [
+        "Umm Kulthum", "Fairuz", "Kazem Al-Saher", "Amr Diab", "Tamer Hosny",
+        "Sherine", "Assala Nasri", "Nancy Ajram", "Elissa", "Wael Kfoury",
+        "George Wassouf", "Melhem Zein", "Majid Al Mohandis", "Hussain Al Jassmi", "Mohamed Hamaki",
+        "Ahmed Saad", "Al Shami", "Michael Jackson", "Eminem", "The Weeknd",
+        "Rihanna", "Beyoncé", "Taylor Swift", "Ariana Grande", "Billie Eilish",
+        "Justin Bieber", "Bruno Mars", "Ed Sheeran", "Shakira", "Selena Gomez"
+      ],
+      celebrities: [
+        "Elon Musk", "Mark Zuckerberg", "Bill Gates", "Jeff Bezos", "Steve Jobs",
+        "Oprah Winfrey", "Georgina Rodríguez", "Kim Kardashian", "Christopher Nolan", "Steven Spielberg",
+        "Gordon Ramsay", "Khaby Lame", "Nikola Tesla", "Albert Einstein", "Isaac Newton",
+        "Ahmed Zewail", "Magdi Yacoub", "Zaha Hadid", "Farouk El-Baz", "Neil Armstrong",
+        "Bruce Lee", "Muhammad Ali", "Mike Tyson", "Novak Djokovic", "Rafael Nadal",
+        "Roger Federer", "Serena Williams", "LeBron James", "Stephen Curry", "Kobe Bryant"
+      ],
+      cartoon: [
+        "SpongeBob SquarePants", "Patrick Star", "Squidward Tentacles", "Mr. Krabs", "Tom Cat",
+        "Jerry Mouse", "Mickey Mouse", "Donald Duck", "Goofy", "Conan (Future Boy Conan)",
+        "Lana (Future Boy Conan)", "Monsley", "Tsubasa Oozora", "Case Closed", "Jimmy Kudo",
+        "Monkey D. Luffy", "Naruto Uzumaki", "Sasuke Uchiha", "Goku", "Vegeta",
+        "Doraemon", "Nobi Nobita", "Batman", "Superman", "Spider-Man",
+        "Ben Tennyson", "Gumball Watterson", "Darwin Watterson", "Mr. Bean: The Animated Series", "Scooby-Doo"
+      ]
+    };
+
+    async function fetchWikiThumb(pageTitle) {
+      try {
+        const url =
+          "https://en.wikipedia.org/api/rest_v1/page/summary/" +
+          encodeURIComponent(pageTitle);
+        const response = await fetch(url);
+        if (!response.ok) return null;
+        const data = await response.json();
+        return data.thumbnail?.source || null;
+      } catch {
+        return null;
+      }
+    }
+
+    function openCharacterPicker(category) {
+      if (category === "football") {
+        showFootballPlayers();
+      } else {
+        showCategoryWithImages(category);
+      }
+    }
+
+    async function showCategoryWithImages(category) {
+      const gallery = document.getElementById("footballGallery");
+      const title = document.getElementById("galleryTitle");
+      const grid = document.getElementById("footballGrid");
+      const namesList = categoriesData[category] || [];
+      const pagesList = wikiPagesByCategory[category] || [];
+      const icon = categoryIcons[category] || "✨";
+
+      title.textContent =
+        "اختر شخصيتك السرية (" + (categoryNames[category] || category) + ")";
+      gallery.style.display = "block";
+      grid.innerHTML = "جارٍ تحميل صور الشخصيات...";
+
+      const images = await Promise.all(
+        namesList.map((_, idx) => {
+          const page = pagesList[idx];
+          return page ? fetchWikiThumb(page) : Promise.resolve(null);
+        })
+      );
+
+      grid.innerHTML = "";
+
+      images.forEach((image, index) => {
+        const characterName = namesList[index];
+        const card = document.createElement("div");
+        card.className = "player-card";
+
+        card.onclick = () => selectSecretCharacter(characterName);
+
+        if (image) {
+          const img = document.createElement("img");
+          img.src = image;
+          img.alt = characterName;
+          card.appendChild(img);
+        } else {
+          const badge = document.createElement("div");
+          badge.className = "category-badge";
+          badge.textContent = icon;
+          card.appendChild(badge);
+        }
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "player-name";
+        nameEl.textContent = characterName;
+        card.appendChild(nameEl);
+
+        grid.appendChild(card);
+      });
+    }
+
+    async function selectSecretCharacter(selectedCharacter) {
+      const user = auth.currentUser;
+      if (!user || !currentRoomCode || !currentPlayerRole) {
+        alert("تأكد أنك داخل غرفة أولاً");
+        return;
+      }
+
+      const secretRef = ref(
+        db,
+        "rooms/" + currentRoomCode + "/private/" + currentPlayerRole
+      );
+
+      try {
+        const secretSnapshot = await get(secretRef);
+        if (secretSnapshot.exists()) {
+          alert("لقد اخترت شخصيتك بالفعل ولا يمكن تغييرها!");
+          return;
+        }
+
+        const confirmed = confirm(
+          "هل أنت متأكد من اختيار (" + selectedCharacter + ") كشخصيتك السرية؟"
+        );
+        if (!confirmed) return;
+
+        await set(secretRef, {
+          uid: user.uid,
+          character: selectedCharacter
+        });
+
+        await set(
+          ref(db, "rooms/" + currentRoomCode + "/ready/" + currentPlayerRole),
+          true
+        );
+
+        document.getElementById("footballGallery").style.display = "none";
+        status.textContent =
+          "تم حفظ شخصيتك (" + selectedCharacter + ")! بانتظار اختيار اللاعب الثاني... ⏳";
+        alert("تم اختيار شخصيتك السرية بنجاح!");
+
+        listenForGameStart();
+      } catch (error) {
+        alert("تعذّر حفظ الشخصية: " + error.message);
+      }
+    }
+
+    signInAnonymously(auth)
+      .then(() => {
+        status.textContent = "متصل بـ Firebase بنجاح ✅";
+      })
+      .catch((error) => {
+        status.textContent = "تعذّر الاتصال: " + error.message;
+      });
+
+    document.getElementById("createBtn").onclick = async () => {
+      try {
+        const user = auth.currentUser;
+        if (!user) {
+          alert("انتظر حتى يتم الاتصال بقاعدة البيانات");
+          return;
+        }
+
+        const roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+        currentRoomCode = roomCode;
+        currentPlayerRole = "host";
+
+        await set(ref(db, "rooms/" + roomCode), {
+          hostUid: user.uid,
+          status: "waiting",
+          createdAt: Date.now()
+        });
+
+        alert("تم إنشاء الغرفة بنجاح!\nرمز الغرفة: " + roomCode);
+        document.getElementById("categories").style.display = "block";
+
+        let guestNotified = false;
+        onValue(ref(db, "rooms/" + roomCode + "/guestUid"), (snapshot) => {
+          const guestUid = snapshot.val();
+          if (guestUid) {
+            status.textContent = "انضم اللاعب الثاني! 🎉";
+            if (!guestNotified) {
+              guestNotified = true;
+              alert("انضم اللاعب الثاني إلى الغرفة!");
+            }
+          } else {
+            status.textContent = "بانتظار انضمام اللاعب الثاني...";
+          }
+        });
+      } catch (error) {
+        alert("حدث خطأ: " + error.message);
+      }
+    };
+
+    document.getElementById("joinBtn").onclick = async () => {
+      const user = auth.currentUser;
+      if (!user) {
+        alert("انتظر حتى يتم الاتصال");
+        return;
+      }
+
+      const input = prompt("أدخل رمز الغرفة:");
+      if (input === null) return;
+
+      const code = input.trim().toUpperCase();
+      if (!/^[A-Z0-9]{6}$/.test(code)) {
+        alert("الرمز يجب أن يتكون من 6 أحرف أو أرقام");
+        return;
+      }
+
+      try {
+        const hostSnap = await get(ref(db, "rooms/" + code + "/hostUid"));
+        if (!hostSnap.exists()) {
+          alert("الغرفة غير موجودة");
+          return;
+        }
+
+        const guestRef = ref(db, "rooms/" + code + "/guestUid");
+        const result = await runTransaction(guestRef, (currentGuest) => {
+          if (currentGuest === null || currentGuest === "") {
+            return user.uid;
+          }
+          return;
+        });
+
+        if (result.committed) {
+          alert("تم الانضمام إلى الغرفة بنجاح 🎉");
+          currentRoomCode = code;
+          currentPlayerRole = "guest";
+
+          onValue(ref(db, "rooms/" + code + "/category"), (snapshot) => {
+            const category = snapshot.val();
+            if (category) {
+              document.getElementById("categories").style.display = "none";
+              status.textContent =
+                "الفئة المختارة: " + (categoryNames[category] || category) + " 🎉";
+              openCharacterPicker(category);
+            }
+          });
+        } else {
+          alert("الغرفة ممتلئة بالفعل");
+        }
+      } catch (error) {
+        alert("حدث خطأ: " + error.message);
+      }
+    };
+
+    window.chooseCategory = async (category) => {
+      if (!currentRoomCode) {
+        alert("أنشئ غرفة أولاً");
+        return;
+      }
+
+      try {
+        await set(ref(db, "rooms/" + currentRoomCode + "/category"), category);
+        document.getElementById("categories").style.display = "none";
+        openCharacterPicker(category);
+        status.textContent = "تم اختيار الفئة بنجاح! 🎉";
+      } catch (error) {
+        alert("حدث خطأ: " + error.message);
+      }
+    };
+
+    const footballPlayers = [
+      "ليونيل ميسي",
+      "كريستيانو رونالدو",
+      "نيمار",
+      "كيليان مبابي",
+      "إيرلينغ هالاند",
+      "محمد صلاح",
+      "لوكا مودريتش",
+      "كريم بنزيما",
+      "فينيسيوس جونيور",
+      "جود بيلينغهام",
+      "لامين يامال",
+      "روبرت ليفاندوفسكي",
+      "كيفن دي بروين",
+      "هاري كين",
+      "أنطوان غريزمان",
+      "سيرخيو راموس",
+      "فيرجيل فان دايك",
+      "رونالدينيو",
+      "زين الدين زيدان",
+      "رونالدو نازاريو",
+      "ديفيد بيكهام",
+      "أندريس إنييستا",
+      "تشافي هيرنانديز",
+      "رياض محرز",
+      "أشرف حكيمي",
+      "سون هيونغ مين",
+      "واين روني",
+      "تييري هنري",
+      "ديدييه دروغبا",
+      "جمال موسيالا"
+    ];
+
+    async function showFootballPlayers() {
+      const gallery = document.getElementById("footballGallery");
+      const title = document.getElementById("galleryTitle");
+      const grid = document.getElementById("footballGrid");
+
+      title.textContent = "اختر شخصيتك السرية (لاعبو كرة القدم)";
+
+      const playerPages = [
+        "Lionel Messi",
+        "Cristiano Ronaldo",
+        "Neymar",
+        "Kylian Mbappé",
+        "Erling Haaland",
+        "Mohamed Salah",
+        "Luka Modrić",
+        "Karim Benzema",
+        "Vinícius Júnior",
+        "Jude Bellingham",
+        "Lamine Yamal",
+        "Robert Lewandowski",
+        "Kevin De Bruyne",
+        "Harry Kane",
+        "Antoine Griezmann",
+        "Sergio Ramos",
+        "Virgil van Dijk",
+        "Ronaldinho",
+        "Zinedine Zidane",
+        "Ronaldo (Brazilian footballer)",
+        "David Beckham",
+        "Andrés Iniesta",
+        "Xavi Hernández",
+        "Riyad Mahrez",
+        "Achraf Hakimi",
+        "Son Heung-min",
+        "Wayne Rooney",
+        "Thierry Henry",
+        "Didier Drogba",
+        "Jamal Musiala"
+      ];
+
+      gallery.style.display = "block";
+      grid.innerHTML = "جارٍ تحميل صور اللاعبين...";
+
+      const images = await Promise.all(
+        playerPages.map((page) => fetchWikiThumb(page))
+      );
+
+      grid.innerHTML = "";
+
+      images.forEach((image, index) => {
+        const selectedPlayer = footballPlayers[index];
+        const card = document.createElement("div");
+        card.className = "player-card";
+
+        card.onclick = () => selectSecretCharacter(selectedPlayer);
+
+        if (image) {
+          const img = document.createElement("img");
+          img.src = image;
+          img.alt = selectedPlayer;
+          card.appendChild(img);
+        } else {
+          const errBox = document.createElement("div");
+          errBox.textContent = "تعذّر تحميل الصورة";
+          errBox.style.fontSize = "11px";
+          errBox.style.padding = "12px 4px";
+          card.appendChild(errBox);
+        }
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "player-name";
+        nameEl.textContent = selectedPlayer;
+        card.appendChild(nameEl);
+
+        grid.appendChild(card);
+      });
+    }
+
+    async function listenForGameStart() {
+      if (!currentRoomCode || !currentPlayerRole) return;
+
+      const mySecretSnap = await get(
+        ref(db, "rooms/" + currentRoomCode + "/private/" + currentPlayerRole + "/character")
+      );
+      if (mySecretSnap.exists()) {
+        document.getElementById("mySecretBox").textContent =
+          "شخصيتك السرية: " + mySecretSnap.val();
+      }
+
+      onValue(ref(db, "rooms/" + currentRoomCode + "/ready"), async (snapshot) => {
+        const ready = snapshot.val();
+        if (ready && ready.host === true && ready.guest === true) {
+          status.textContent = "اللاعبان جاهزان! بدأت اللعبة 🎮";
+          document.getElementById("footballGallery").style.display = "none";
+          document.getElementById("gameScreen").style.display = "block";
+
+          if (currentPlayerRole === "host") {
+            const turnSnap = await get(ref(db, "rooms/" + currentRoomCode + "/game/turn"));
+            if (!turnSnap.exists()) {
+              await set(ref(db, "rooms/" + currentRoomCode + "/game/turn"), "host");
+            }
+          }
+
+          if (!gameListenersStarted) {
+            gameListenersStarted = true;
+            startGameSync();
+          }
+        }
+      });
+    }
+
+    function updateControlsState() {
+      const turnStatusEl = document.getElementById("turnStatus");
+      const questionBtn = document.getElementById("sendQuestionBtn");
+      const guessBtn = document.getElementById("makeGuessBtn");
+      const answerButtonsEl = document.getElementById("answerButtons");
+
+      if (gameWinner) {
+        turnStatusEl.textContent = "انتهت المباراة!";
+        questionBtn.disabled = true;
+        guessBtn.disabled = true;
+        answerButtonsEl.style.display = "none";
+        return;
+      }
+
+      const canAnswerNow =
+        activeQuestionId !== null &&
+        activeQuestionSender !== null &&
+        activeQuestionSender !== currentPlayerRole;
+
+      if (canAnswerNow) {
+        turnStatusEl.textContent = "الخصم سأل سؤالاً — أجب بـ (نعم) أو (لا)";
+        answerButtonsEl.style.display = "block";
+        questionBtn.disabled = true;
+        guessBtn.disabled = true;
+        return;
+      }
+
+      answerButtonsEl.style.display = "none";
+
+      if (activeQuestionId !== null && activeQuestionSender === currentPlayerRole) {
+        turnStatusEl.textContent = "بانتظار إجابة الخصم على سؤالك...";
+        questionBtn.disabled = true;
+        guessBtn.disabled = true;
+        return;
+      }
+
+      if (currentTurn === currentPlayerRole) {
+        turnStatusEl.textContent = "دورك الآن! اكتب سؤالك أو خمن الشخصية";
+        questionBtn.disabled = false;
+        guessBtn.disabled = false;
+      } else {
+        turnStatusEl.textContent = "بانتظار دور الخصم...";
+        questionBtn.disabled = true;
+        guessBtn.disabled = true;
+      }
+    }
+
+    function startGameSync() {
+      const roomBase = "rooms/" + currentRoomCode;
+
+      onValue(ref(db, roomBase + "/game/turn"), (snap) => {
+        if (snap.exists()) {
+          currentTurn = snap.val();
+          updateControlsState();
+        }
+      });
+
+      onValue(ref(db, roomBase + "/game/winner"), (snap) => {
+        const winnerBanner = document.getElementById("winnerBanner");
+        if (snap.exists()) {
+          const w = snap.val();
+          gameWinner = w.role;
+          const isMe = w.role === currentPlayerRole;
+          winnerBanner.style.display = "block";
+          winnerBanner.textContent = isMe
+            ? "🏆 مبروك! خمنت الشخصية بشكل صحيح وفزت بالمباراة!"
+            : "الخصم خمّن شخصيتك (" + w.character + ") بشكل صحيح وفاز بالمباراة.";
+          updateControlsState();
+        } else {
+          gameWinner = null;
+          winnerBanner.style.display = "none";
+        }
+      });
+
+      onValue(ref(db, roomBase + "/game/guessOffer"), (snap) => {
+        const offerBox = document.getElementById("guessOfferBox");
+        const offerText = document.getElementById("guessOfferText");
+
+        if (snap.exists() && !gameWinner) {
+          const offer = snap.val();
+          if (offer.from !== currentPlayerRole) {
+            offerBox.style.display = "block";
+            offerText.textContent =
+              "الخصم يخمّن أن شخصيتك هي: (" + offer.character + ") — هل تخمينه صحيح؟";
+          } else {
+            offerBox.style.display = "block";
+            offerText.textContent =
+              "تم إرسال تخمينك (" + offer.character + ") وبانتظار تأكيد الخصم...";
+            document.getElementById("acceptGuessBtn").style.display = "none";
+            document.getElementById("rejectGuessBtn").style.display = "none";
+          }
+        } else {
+          offerBox.style.display = "none";
+          document.getElementById("acceptGuessBtn").style.display = "inline-block";
+          document.getElementById("rejectGuessBtn").style.display = "inline-block";
+        }
+      });
+
+      onValue(ref(db, roomBase + "/messages"), (snapshot) => {
+        const chatBox = document.getElementById("chatMessages");
+        chatBox.innerHTML = "";
+
+        activeQuestionId = null;
+        activeQuestionSender = null;
+
+        const data = snapshot.val();
+        if (!data) {
+          updateControlsState();
+          return;
+        }
+
+        const entries = Object.entries(data);
+        entries.forEach(([id, msg]) => {
+          const div = document.createElement("div");
+          div.className = "msg-item";
+
+          const senderLabel = msg.sender === currentPlayerRole ? "أنت" : "الخصم";
+          let text = "❓ (" + senderLabel + "): " + msg.question;
+
+          if (msg.answer) {
+            text += "<br>💬 الإجابة: <b>" + msg.answer + "</b>";
+          } else if (!msg.answered) {
+            activeQuestionId = id;
+            activeQuestionSender = msg.sender;
+          }
+
+          div.innerHTML = text;
+          chatBox.appendChild(div);
+        });
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+        updateControlsState();
+      });
+    }
+
+    window.sendQuestion = async () => {
+      if (gameWinner) return;
+      if (!currentRoomCode || !currentPlayerRole) {
+        alert("أنت لست داخل غرفة");
+        return;
+      }
+      if (currentTurn !== currentPlayerRole) {
+        alert("ليس دورك الآن");
+        return;
+      }
+      if (activeQuestionId !== null) {
+        alert("يوجد سؤال بانتظار الإجابة أولاً");
+        return;
+      }
+
+      const input = document.getElementById("questionInput");
+      const questionText = input.value.trim();
+      if (!questionText) {
+        alert("اكتب سؤالك أولاً");
+        return;
+      }
+
+      try {
+        await push(ref(db, "rooms/" + currentRoomCode + "/messages"), {
+          sender: currentPlayerRole,
+          question: questionText,
+          answer: null,
+          answered: false,
+          createdAt: Date.now()
+        });
+        input.value = "";
+      } catch (error) {
+        alert("تعذّر إرسال السؤال: " + error.message);
+      }
+    };
+
+    window.sendAnswer = async (answerValue) => {
+      if (gameWinner) return;
+      if (!currentRoomCode || !currentPlayerRole || !activeQuestionId) return;
+      if (activeQuestionSender === currentPlayerRole) {
+        alert("لا يمكنك الإجابة على سؤالك بنفسك");
+        return;
+      }
+
+      const nextTurn = currentPlayerRole;
+
+      try {
+        await update(
+          ref(db, "rooms/" + currentRoomCode + "/messages/" + activeQuestionId),
+          {
+            answer: answerValue,
+            answered: true,
+            answeredBy: currentPlayerRole
+          }
+        );
+
+        await set(
+          ref(db, "rooms/" + currentRoomCode + "/game/turn"),
+          nextTurn
+        );
+
+        activeQuestionId = null;
+        activeQuestionSender = null;
+        currentTurn = nextTurn;
+        updateControlsState();
+      } catch (error) {
+        alert("تعذّر إرسال الإجابة: " + error.message);
+      }
+    };
+
+    window.makeGuess = async () => {
+      if (gameWinner) return;
+      if (!currentRoomCode || !currentPlayerRole) return;
+      if (currentTurn !== currentPlayerRole) {
+        alert("يمكنك التخمين عندما يكون دورك");
+        return;
+      }
+
+      const input = document.getElementById("guessInput");
+      const guessedCharacter = input.value.trim();
+      if (!guessedCharacter) {
+        alert("اكتب اسم الشخصية التي تخمنها");
+        return;
+      }
+
+      try {
+        await set(ref(db, "rooms/" + currentRoomCode + "/game/guessOffer"), {
+          from: currentPlayerRole,
+          character: guessedCharacter,
+          createdAt: Date.now()
+        });
+        input.value = "";
+      } catch (error) {
+        alert("تعذّر إرسال التخمين: " + error.message);
+      }
+    };
+
+    window.respondToGuess = async (isCorrect) => {
+      if (gameWinner) return;
+      if (!currentRoomCode || !currentPlayerRole) return;
+
+      const offerRef = ref(db, "rooms/" + currentRoomCode + "/game/guessOffer");
+      const snap = await get(offerRef);
+      if (!snap.exists()) return;
+
+      const offer = snap.val();
+      if (offer.from === currentPlayerRole) return;
+
+      try {
+        if (isCorrect) {
+          await update(ref(db, "rooms/" + currentRoomCode + "/game"), {
+            winner: {
+              role: offer.from,
+              character: offer.character,
+              confirmedBy: currentPlayerRole,
+              wonAt: Date.now()
+            }
+          });
+          await remove(offerRef);
+        } else {
+          const nextTurn = currentPlayerRole === "host" ? "guest" : "host";
+          await remove(offerRef);
+          await set(
+            ref(db, "rooms/" + currentRoomCode + "/game/turn"),
+            nextTurn
+          );
+        }
+      } catch (error) {
+        alert("حدث خطأ أثناء تأكيد التخمين: " + error.message);
+      }
+    };
+  </script>
+</body>
+</html>
